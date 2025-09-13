@@ -1,0 +1,2226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Advanced Multiplayer Car Racing Game</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&display=swap');
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Orbitron', monospace;
+            background: linear-gradient(135deg, #0c0c0c 0%, #1a1a2e 50%, #16213e 100%);
+            color: white;
+            overflow: hidden;
+            user-select: none;
+            touch-action: manipulation;
+        }
+
+        .game-container {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .menu-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(45deg, #0f3460, #16537e, #0f3460);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            animation: menuGlow 3s ease-in-out infinite alternate;
+        }
+
+        @keyframes menuGlow {
+            0% { box-shadow: inset 0 0 50px rgba(22, 83, 126, 0.3); }
+            100% { box-shadow: inset 0 0 100px rgba(22, 83, 126, 0.6); }
+        }
+
+        .game-title {
+            font-size: 4rem;
+            font-weight: 900;
+            text-align: center;
+            margin-bottom: 2rem;
+            background: linear-gradient(45deg, #ff6b6b, #4ecdc4, #45b7d1, #96ceb4);
+            background-size: 400% 400%;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: gradientShift 3s ease-in-out infinite;
+            text-shadow: 0 0 30px rgba(255, 255, 255, 0.5);
+        }
+
+        @keyframes gradientShift {
+            0%, 100% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+        }
+
+        .menu-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+            align-items: center;
+        }
+
+        .menu-btn {
+            padding: 1rem 3rem;
+            font-size: 1.2rem;
+            font-weight: 700;
+            background: linear-gradient(45deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            border-radius: 50px;
+            color: white;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.3);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .menu-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 15px 35px rgba(102, 126, 234, 0.5);
+        }
+
+        .menu-btn:active {
+            transform: translateY(0);
+        }
+
+        .game-canvas {
+            border: 3px solid #4ecdc4;
+            border-radius: 15px;
+            box-shadow: 0 0 50px rgba(78, 205, 196, 0.3);
+            background: #000;
+        }
+
+        .hud {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            right: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            z-index: 100;
+            pointer-events: none;
+        }
+
+        .player-info {
+            background: rgba(0, 0, 0, 0.8);
+            padding: 15px 20px;
+            border-radius: 15px;
+            border: 2px solid #4ecdc4;
+            backdrop-filter: blur(10px);
+            min-width: 200px;
+        }
+
+        .player-name {
+            font-size: 1.1rem;
+            font-weight: 700;
+            margin-bottom: 8px;
+            color: #4ecdc4;
+        }
+
+        .speed-meter {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 5px;
+        }
+
+        .speed-bar {
+            width: 100px;
+            height: 8px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .speed-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #4ecdc4, #ff6b6b);
+            border-radius: 4px;
+            transition: width 0.1s ease;
+        }
+
+        .lap-counter {
+            font-size: 0.9rem;
+            color: #96ceb4;
+        }
+
+        .minimap {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            width: 200px;
+            height: 150px;
+            background: rgba(0, 0, 0, 0.8);
+            border: 2px solid #4ecdc4;
+            border-radius: 10px;
+            backdrop-filter: blur(10px);
+        }
+
+        .car-dashboard {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            background: rgba(0, 0, 0, 0.95);
+            padding: 25px;
+            border-radius: 20px;
+            border: 3px solid #4ecdc4;
+            backdrop-filter: blur(20px);
+            width: 350px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.8);
+        }
+
+        .dashboard-title {
+            color: #4ecdc4;
+            font-size: 1.1rem;
+            font-weight: 700;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+
+        .steering-wheel {
+            width: 100px;
+            height: 100px;
+            border: 8px solid #2c3e50;
+            border-radius: 50%;
+            margin: 0 auto 20px;
+            position: relative;
+            background: radial-gradient(circle, #34495e 0%, #2c3e50 70%);
+            transition: transform 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 
+                inset 0 0 20px rgba(0, 0, 0, 0.5),
+                0 5px 15px rgba(0, 0, 0, 0.3);
+        }
+
+        .steering-wheel::before {
+            content: '';
+            position: absolute;
+            top: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 15px;
+            height: 8px;
+            background: #95a5a6;
+            border-radius: 4px;
+        }
+
+        .steering-wheel::after {
+            content: '';
+            position: absolute;
+            bottom: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 15px;
+            height: 8px;
+            background: #95a5a6;
+            border-radius: 4px;
+        }
+
+        .steering-center {
+            width: 35px;
+            height: 35px;
+            background: radial-gradient(circle, #e74c3c 0%, #c0392b 100%);
+            border-radius: 50%;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            font-weight: 700;
+            color: white;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.4);
+            border: 2px solid #34495e;
+        }
+
+        .steering-grips {
+            position: absolute;
+            width: 12px;
+            height: 25px;
+            background: #7f8c8d;
+            border-radius: 6px;
+        }
+
+        .steering-grips.left {
+            left: -6px;
+            top: 50%;
+            transform: translateY(-50%);
+        }
+
+        .steering-grips.right {
+            right: -6px;
+            top: 50%;
+            transform: translateY(-50%);
+        }
+
+        .pedals-container {
+            display: flex;
+            justify-content: space-around;
+            margin-bottom: 20px;
+            padding: 0 20px;
+        }
+
+        .pedal-group {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .pedal {
+            width: 50px;
+            height: 80px;
+            background: linear-gradient(180deg, #95a5a6 0%, #7f8c8d 50%, #34495e 100%);
+            border-radius: 12px 12px 8px 8px;
+            border: 3px solid #2c3e50;
+            position: relative;
+            transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+            cursor: pointer;
+            box-shadow: 
+                0 8px 15px rgba(0, 0, 0, 0.3),
+                inset 0 2px 5px rgba(255, 255, 255, 0.1);
+        }
+
+        .pedal::before {
+            content: '';
+            position: absolute;
+            top: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 30px;
+            height: 4px;
+            background: #bdc3c7;
+            border-radius: 2px;
+        }
+
+        .pedal::after {
+            content: '';
+            position: absolute;
+            bottom: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 35px;
+            height: 8px;
+            background: #34495e;
+            border-radius: 4px;
+        }
+
+        .pedal.pressed {
+            transform: translateY(8px) scale(0.98);
+            background: linear-gradient(180deg, #e74c3c 0%, #c0392b 50%, #a93226 100%);
+            box-shadow: 
+                0 3px 8px rgba(0, 0, 0, 0.4),
+                inset 0 2px 5px rgba(255, 255, 255, 0.2);
+        }
+
+        .pedal-label {
+            margin-top: 10px;
+            font-size: 0.9rem;
+            color: #4ecdc4;
+            font-weight: 600;
+            text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+        }
+
+        .pedal-icon {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 18px;
+            color: #2c3e50;
+        }
+
+        .gear-shifter {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 20px;
+            margin-bottom: 15px;
+            padding: 15px;
+            background: rgba(44, 62, 80, 0.3);
+            border-radius: 12px;
+            border: 1px solid #34495e;
+        }
+
+        .gear-stick-container {
+            position: relative;
+            width: 60px;
+            height: 60px;
+        }
+
+        .gear-stick {
+            width: 25px;
+            height: 50px;
+            background: linear-gradient(180deg, #7f8c8d 0%, #34495e 50%, #2c3e50 100%);
+            border-radius: 12px;
+            border: 3px solid #2c3e50;
+            position: absolute;
+            left: 50%;
+            bottom: 0;
+            transform: translateX(-50%);
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 
+                0 5px 15px rgba(0, 0, 0, 0.4),
+                inset 0 2px 5px rgba(255, 255, 255, 0.1);
+        }
+
+        .gear-knob {
+            width: 30px;
+            height: 30px;
+            background: radial-gradient(circle, #e74c3c 0%, #c0392b 70%, #a93226 100%);
+            border-radius: 50%;
+            position: absolute;
+            top: -8px;
+            left: 50%;
+            transform: translateX(-50%);
+            border: 3px solid #2c3e50;
+            box-shadow: 
+                0 3px 10px rgba(0, 0, 0, 0.4),
+                inset 0 2px 5px rgba(255, 255, 255, 0.2);
+        }
+
+        .gear-knob::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 8px;
+            height: 8px;
+            background: #34495e;
+            border-radius: 50%;
+        }
+
+        .gear-base {
+            position: absolute;
+            bottom: -5px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 40px;
+            height: 15px;
+            background: linear-gradient(180deg, #2c3e50, #1a252f);
+            border-radius: 8px;
+            border: 2px solid #34495e;
+        }
+
+        .gear-display {
+            font-size: 2rem;
+            font-weight: 900;
+            color: #4ecdc4;
+            min-width: 50px;
+            text-align: center;
+            text-shadow: 0 2px 8px rgba(78, 205, 196, 0.5);
+            background: rgba(78, 205, 196, 0.1);
+            padding: 10px;
+            border-radius: 8px;
+            border: 2px solid #4ecdc4;
+        }
+
+        .gear-pattern {
+            position: absolute;
+            top: -40px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 10px;
+            color: #7f8c8d;
+            text-align: center;
+            line-height: 1.2;
+        }
+
+        .speedometer {
+            position: absolute;
+            bottom: 20px;
+            right: 400px;
+            width: 200px;
+            height: 200px;
+            background: radial-gradient(circle, #2c3e50 0%, #1a252f 100%);
+            border-radius: 50%;
+            border: 8px solid #34495e;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 
+                0 10px 30px rgba(0, 0, 0, 0.8),
+                inset 0 0 50px rgba(0, 0, 0, 0.5);
+        }
+
+        .speedometer-inner {
+            width: 160px;
+            height: 160px;
+            border-radius: 50%;
+            border: 4px solid #4ecdc4;
+            position: relative;
+            background: radial-gradient(circle, #34495e 0%, #2c3e50 100%);
+        }
+
+        .speed-needle {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 3px;
+            height: 60px;
+            background: linear-gradient(180deg, #e74c3c 0%, #c0392b 100%);
+            transform-origin: bottom center;
+            transform: translate(-50%, -100%) rotate(0deg);
+            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            border-radius: 2px;
+            box-shadow: 0 0 10px rgba(231, 76, 60, 0.5);
+        }
+
+        .speed-needle::before {
+            content: '';
+            position: absolute;
+            bottom: -8px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 12px;
+            height: 12px;
+            background: #e74c3c;
+            border-radius: 50%;
+            border: 2px solid #2c3e50;
+        }
+
+        .speed-numbers {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+        }
+
+        .speed-number {
+            position: absolute;
+            color: #4ecdc4;
+            font-size: 12px;
+            font-weight: 700;
+            transform: translate(-50%, -50%);
+        }
+
+        .speed-display {
+            position: absolute;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: #4ecdc4;
+            font-size: 18px;
+            font-weight: 900;
+            text-shadow: 0 2px 8px rgba(78, 205, 196, 0.5);
+        }
+
+        .controls-info {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            background: rgba(0, 0, 0, 0.9);
+            padding: 20px;
+            border-radius: 15px;
+            border: 2px solid #667eea;
+            backdrop-filter: blur(15px);
+            width: 250px;
+        }
+
+        .control-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 5px;
+            font-size: 0.9rem;
+        }
+
+        .key {
+            background: #667eea;
+            padding: 3px 8px;
+            border-radius: 5px;
+            font-weight: 700;
+            min-width: 25px;
+            text-align: center;
+        }
+
+        .leaderboard {
+            position: absolute;
+            top: 50%;
+            right: 20px;
+            transform: translateY(-50%);
+            background: rgba(0, 0, 0, 0.8);
+            padding: 20px;
+            border-radius: 15px;
+            border: 2px solid #ff6b6b;
+            backdrop-filter: blur(10px);
+            min-width: 180px;
+        }
+
+        .leaderboard h3 {
+            color: #ff6b6b;
+            margin-bottom: 15px;
+            text-align: center;
+            font-size: 1.1rem;
+        }
+
+        .leader-item {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            padding: 5px 10px;
+            border-radius: 5px;
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .leader-item.current-player {
+            background: rgba(78, 205, 196, 0.3);
+            border: 1px solid #4ecdc4;
+        }
+
+        .mobile-controls {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            display: none;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .control-pad {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            grid-template-rows: 1fr 1fr 1fr;
+            gap: 5px;
+            width: 120px;
+            height: 120px;
+        }
+
+        .control-btn {
+            background: rgba(102, 126, 234, 0.8);
+            border: 2px solid #667eea;
+            border-radius: 10px;
+            color: white;
+            font-size: 1.2rem;
+            font-weight: 700;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            backdrop-filter: blur(10px);
+            transition: all 0.2s ease;
+        }
+
+        .control-btn:active {
+            background: rgba(102, 126, 234, 1);
+            transform: scale(0.95);
+        }
+
+        .control-btn.up { grid-column: 2; grid-row: 1; }
+        .control-btn.left { grid-column: 1; grid-row: 2; }
+        .control-btn.right { grid-column: 3; grid-row: 2; }
+        .control-btn.down { grid-column: 2; grid-row: 3; }
+
+        .boost-btn {
+            width: 100%;
+            height: 50px;
+            background: linear-gradient(45deg, #ff6b6b, #ff8e8e);
+            border: 2px solid #ff6b6b;
+            border-radius: 10px;
+            color: white;
+            font-weight: 700;
+            cursor: pointer;
+            backdrop-filter: blur(10px);
+        }
+
+        .game-over {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 2000;
+            backdrop-filter: blur(20px);
+        }
+
+        .game-over h2 {
+            font-size: 3rem;
+            margin-bottom: 2rem;
+            color: #4ecdc4;
+            text-shadow: 0 0 20px rgba(78, 205, 196, 0.5);
+        }
+
+        .final-stats {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 2rem;
+            border-radius: 15px;
+            border: 2px solid #4ecdc4;
+            margin-bottom: 2rem;
+            text-align: center;
+        }
+
+        .stat-item {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+            font-size: 1.1rem;
+        }
+
+        @media (max-width: 1024px) {
+            .car-dashboard {
+                width: 300px;
+                padding: 20px;
+            }
+            
+            .speedometer {
+                width: 150px;
+                height: 150px;
+                right: 320px;
+            }
+            
+            .speedometer-inner {
+                width: 120px;
+                height: 120px;
+            }
+            
+            .speed-needle {
+                height: 45px;
+            }
+            
+            .controls-info {
+                width: 200px;
+                padding: 15px;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .game-title {
+                font-size: 2.5rem;
+            }
+            
+            .mobile-controls {
+                display: flex;
+            }
+            
+            .hud {
+                flex-direction: column;
+                gap: 10px;
+                top: 10px;
+                left: 10px;
+                right: 10px;
+            }
+            
+            .player-info {
+                padding: 10px 15px;
+                min-width: 150px;
+            }
+            
+            .leaderboard {
+                position: static;
+                transform: none;
+                margin-top: 10px;
+                min-width: 150px;
+            }
+            
+            .car-dashboard {
+                bottom: 10px;
+                left: 10px;
+                width: 280px;
+                padding: 15px;
+            }
+            
+            .steering-wheel {
+                width: 80px;
+                height: 80px;
+                margin-bottom: 15px;
+            }
+            
+            .steering-center {
+                width: 28px;
+                height: 28px;
+                font-size: 12px;
+            }
+            
+            .pedal {
+                width: 40px;
+                height: 60px;
+            }
+            
+            .speedometer {
+                display: none;
+            }
+            
+            .controls-info {
+                display: none;
+            }
+            
+            .minimap {
+                width: 150px;
+                height: 100px;
+                top: 10px;
+                right: 10px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .game-title {
+                font-size: 2rem;
+            }
+            
+            .car-dashboard {
+                width: 250px;
+                padding: 12px;
+            }
+            
+            .steering-wheel {
+                width: 70px;
+                height: 70px;
+            }
+            
+            .steering-center {
+                width: 25px;
+                height: 25px;
+                font-size: 10px;
+            }
+            
+            .pedal {
+                width: 35px;
+                height: 50px;
+            }
+            
+            .gear-display {
+                font-size: 1.5rem;
+                padding: 8px;
+            }
+            
+            .mobile-controls {
+                bottom: 10px;
+                right: 10px;
+            }
+            
+            .control-pad {
+                width: 100px;
+                height: 100px;
+            }
+            
+            .boost-btn {
+                height: 40px;
+                font-size: 0.9rem;
+            }
+        }
+
+        .particle {
+            position: absolute;
+            pointer-events: none;
+            border-radius: 50%;
+        }
+
+        .explosion {
+            position: absolute;
+            pointer-events: none;
+            animation: explode 0.5s ease-out forwards;
+        }
+
+        @keyframes explode {
+            0% {
+                transform: scale(0);
+                opacity: 1;
+            }
+            100% {
+                transform: scale(3);
+                opacity: 0;
+            }
+        }
+
+        .hidden {
+            display: none !important;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <!-- Menu Screen -->
+        <div class="menu-screen" id="menuScreen">
+            <h1 class="game-title">🏎️ TURBO RACERS 🏁</h1>
+            <div class="menu-buttons">
+                <button class="menu-btn" onclick="startSinglePlayer()">🎮 Single Player</button>
+                <button class="menu-btn" onclick="startMultiplayer()">👥 Multiplayer Race</button>
+                <button class="menu-btn" onclick="showSettings()">⚙️ Settings</button>
+                <button class="menu-btn" onclick="showInstructions()">📖 How to Play</button>
+            </div>
+        </div>
+
+        <!-- Game Canvas -->
+        <canvas class="game-canvas" id="gameCanvas" width="1200" height="800"></canvas>
+
+        <!-- HUD Elements -->
+        <div class="hud" id="gameHUD">
+            <div class="player-info">
+                <div class="player-name" id="playerName">Player 1</div>
+                <div class="speed-meter">
+                    <span>Speed:</span>
+                    <div class="speed-bar">
+                        <div class="speed-fill" id="speedFill"></div>
+                    </div>
+                    <span id="speedValue">0</span>
+                </div>
+                <div class="lap-counter" id="lapCounter">Lap: 1/3</div>
+                <div class="lap-counter" id="positionCounter">Position: 1st</div>
+            </div>
+        </div>
+
+        <!-- Minimap -->
+        <canvas class="minimap" id="minimap" width="200" height="150"></canvas>
+
+        <!-- Car Dashboard -->
+        <div class="car-dashboard" id="carDashboard">
+            <div class="dashboard-title">🚗 Advanced Car Controls</div>
+            
+            <!-- Steering Wheel -->
+            <div class="steering-wheel" id="steeringWheel">
+                <div class="steering-grips left"></div>
+                <div class="steering-grips right"></div>
+                <div class="steering-center">🏎️</div>
+            </div>
+            
+            <!-- Pedals -->
+            <div class="pedals-container">
+                <div class="pedal-group">
+                    <div class="pedal" id="brakePedal">
+                        <div class="pedal-icon">🛑</div>
+                    </div>
+                    <div class="pedal-label">Brake</div>
+                </div>
+                <div class="pedal-group">
+                    <div class="pedal" id="acceleratorPedal">
+                        <div class="pedal-icon">⚡</div>
+                    </div>
+                    <div class="pedal-label">Gas</div>
+                </div>
+            </div>
+            
+            <!-- Gear Shifter -->
+            <div class="gear-shifter">
+                <div class="gear-stick-container">
+                    <div class="gear-pattern">R 1 2<br>3 4 5</div>
+                    <div class="gear-stick" id="gearStick">
+                        <div class="gear-knob"></div>
+                    </div>
+                    <div class="gear-base"></div>
+                </div>
+                <div class="gear-display" id="gearDisplay">P</div>
+            </div>
+        </div>
+
+        <!-- Advanced Speedometer -->
+        <div class="speedometer" id="speedometer">
+            <div class="speedometer-inner">
+                <div class="speed-numbers" id="speedNumbers"></div>
+                <div class="speed-needle" id="speedNeedle"></div>
+                <div class="speed-display" id="speedDisplayText">0 KM/H</div>
+            </div>
+        </div>
+
+        <!-- Controls Info -->
+        <div class="controls-info">
+            <div class="control-item">
+                <span class="key">↑</span>
+                <span>Accelerate</span>
+            </div>
+            <div class="control-item">
+                <span class="key">↓</span>
+                <span>Brake/Reverse</span>
+            </div>
+            <div class="control-item">
+                <span class="key">←→</span>
+                <span>Steer</span>
+            </div>
+            <div class="control-item">
+                <span class="key">Space</span>
+                <span>Nitro Boost</span>
+            </div>
+        </div>
+
+        <!-- Leaderboard -->
+        <div class="leaderboard">
+            <h3>🏆 Race Standings</h3>
+            <div id="leaderboardList">
+                <div class="leader-item current-player">
+                    <span>You</span>
+                    <span>1st</span>
+                </div>
+                <div class="leader-item">
+                    <span>AI Racer 1</span>
+                    <span>2nd</span>
+                </div>
+                <div class="leader-item">
+                    <span>AI Racer 2</span>
+                    <span>3rd</span>
+                </div>
+                <div class="leader-item">
+                    <span>AI Racer 3</span>
+                    <span>4th</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Mobile Controls -->
+        <div class="mobile-controls">
+            <div class="control-pad">
+                <button class="control-btn up" ontouchstart="mobileControl('up', true)" ontouchend="mobileControl('up', false)">↑</button>
+                <button class="control-btn left" ontouchstart="mobileControl('left', true)" ontouchend="mobileControl('left', false)">←</button>
+                <button class="control-btn right" ontouchstart="mobileControl('right', true)" ontouchend="mobileControl('right', false)">→</button>
+                <button class="control-btn down" ontouchstart="mobileControl('down', true)" ontouchend="mobileControl('down', false)">↓</button>
+            </div>
+            <button class="boost-btn" ontouchstart="mobileControl('boost', true)" ontouchend="mobileControl('boost', false)">🚀 NITRO</button>
+        </div>
+
+        <!-- Game Over Screen -->
+        <div class="game-over" id="gameOverScreen">
+            <h2 id="gameOverTitle">Race Complete!</h2>
+            <div class="final-stats">
+                <div class="stat-item">
+                    <span>Final Position:</span>
+                    <span id="finalPosition">1st</span>
+                </div>
+                <div class="stat-item">
+                    <span>Best Lap Time:</span>
+                    <span id="bestLapTime">1:23.45</span>
+                </div>
+                <div class="stat-item">
+                    <span>Total Race Time:</span>
+                    <span id="totalRaceTime">4:12.34</span>
+                </div>
+                <div class="stat-item">
+                    <span>Max Speed:</span>
+                    <span id="maxSpeedReached">245 km/h</span>
+                </div>
+            </div>
+            <div class="menu-buttons">
+                <button class="menu-btn" onclick="restartRace()">🔄 Race Again</button>
+                <button class="menu-btn" onclick="backToMenu()">🏠 Main Menu</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Game State Management
+        class GameState {
+            constructor() {
+                this.currentScreen = 'menu';
+                this.gameMode = 'single';
+                this.isGameRunning = false;
+                this.isPaused = false;
+                this.raceStarted = false;
+                this.raceFinished = false;
+                this.startTime = 0;
+                this.currentLap = 1;
+                this.totalLaps = 3;
+                this.playerPosition = 1;
+                this.bestLapTime = Infinity;
+                this.maxSpeed = 0;
+            }
+        }
+
+        // Car Class
+        class Car {
+            constructor(x, y, color, isPlayer = false, name = 'AI') {
+                this.x = x;
+                this.y = y;
+                this.width = 30;
+                this.height = 60;
+                this.angle = 0;
+                this.speed = 0;
+                this.maxSpeed = 8;
+                this.acceleration = 0.3;
+                this.friction = 0.95;
+                this.turnSpeed = 0.08;
+                this.color = color;
+                this.isPlayer = isPlayer;
+                this.name = name;
+                this.nitro = 100;
+                this.maxNitro = 100;
+                this.nitroActive = false;
+                this.lapProgress = 0;
+                this.currentLap = 1;
+                this.lapTimes = [];
+                this.checkpoints = new Set();
+                this.lastCheckpoint = 0;
+                this.finished = false;
+                this.finishTime = 0;
+                this.trail = [];
+                this.maxTrailLength = 20;
+                
+                // AI properties
+                this.isAI = !isPlayer;
+                this.targetX = x;
+                this.targetY = y;
+                this.aiSpeed = 0.02 + Math.random() * 0.03;
+                this.aiDifficulty = 0.7 + Math.random() * 0.6;
+            }
+
+            update(keys, track) {
+                if (this.isPlayer) {
+                    this.handlePlayerInput(keys);
+                } else {
+                    this.handleAI(track);
+                }
+
+                // Apply physics
+                this.applyPhysics();
+                
+                // Update trail
+                this.updateTrail();
+                
+                // Regenerate nitro
+                if (this.nitro < this.maxNitro && !this.nitroActive) {
+                    this.nitro += 0.2;
+                }
+                
+                // Update lap progress
+                this.updateLapProgress(track);
+            }
+
+            handlePlayerInput(keys) {
+                let accelerating = false;
+                
+                if (keys.ArrowUp || keys.KeyW || mobileControls.up) {
+                    this.speed += this.acceleration;
+                    accelerating = true;
+                }
+                if (keys.ArrowDown || keys.KeyS || mobileControls.down) {
+                    this.speed -= this.acceleration * 0.7;
+                }
+                if (keys.ArrowLeft || keys.KeyA || mobileControls.left) {
+                    if (Math.abs(this.speed) > 0.5) {
+                        this.angle -= this.turnSpeed * Math.abs(this.speed) / this.maxSpeed;
+                    }
+                }
+                if (keys.ArrowRight || keys.KeyD || mobileControls.right) {
+                    if (Math.abs(this.speed) > 0.5) {
+                        this.angle += this.turnSpeed * Math.abs(this.speed) / this.maxSpeed;
+                    }
+                }
+                
+                // Nitro boost
+                if ((keys.Space || mobileControls.boost) && this.nitro > 0 && accelerating) {
+                    this.nitroActive = true;
+                    this.nitro -= 1.5;
+                    this.speed += this.acceleration * 1.5;
+                    this.createNitroParticles();
+                } else {
+                    this.nitroActive = false;
+                }
+            }
+
+            handleAI(track) {
+                // Simple AI that follows track waypoints
+                const trackCenter = track.getTrackCenter(this.y);
+                const targetX = trackCenter + (Math.sin(Date.now() * 0.001 + this.x * 0.01) * 50);
+                
+                // Steering
+                const dx = targetX - this.x;
+                if (Math.abs(dx) > 10) {
+                    if (dx > 0) {
+                        this.angle += this.turnSpeed * 0.5 * this.aiDifficulty;
+                    } else {
+                        this.angle -= this.turnSpeed * 0.5 * this.aiDifficulty;
+                    }
+                }
+                
+                // Speed control
+                this.speed += this.acceleration * this.aiDifficulty;
+                
+                // Occasional nitro use
+                if (Math.random() < 0.002 && this.nitro > 50) {
+                    this.nitroActive = true;
+                    this.nitro -= 2;
+                    this.speed += this.acceleration;
+                } else {
+                    this.nitroActive = false;
+                }
+            }
+
+            applyPhysics() {
+                // Speed limits
+                let currentMaxSpeed = this.maxSpeed;
+                if (this.nitroActive) {
+                    currentMaxSpeed *= 1.5;
+                }
+                
+                this.speed = Math.max(-currentMaxSpeed * 0.5, Math.min(currentMaxSpeed, this.speed));
+                
+                // Apply friction
+                this.speed *= this.friction;
+                
+                // Move car
+                this.x += Math.sin(this.angle) * this.speed;
+                this.y -= Math.cos(this.angle) * this.speed;
+                
+                // Track max speed for stats
+                if (this.isPlayer) {
+                    const kmh = Math.abs(this.speed) * 30;
+                    if (kmh > gameState.maxSpeed) {
+                        gameState.maxSpeed = kmh;
+                    }
+                }
+            }
+
+            updateTrail() {
+                if (Math.abs(this.speed) > 1) {
+                    this.trail.push({
+                        x: this.x,
+                        y: this.y,
+                        alpha: 1
+                    });
+                }
+                
+                // Fade and remove old trail points
+                this.trail = this.trail.filter(point => {
+                    point.alpha -= 0.05;
+                    return point.alpha > 0;
+                }).slice(-this.maxTrailLength);
+            }
+
+            updateLapProgress(track) {
+                // Simple checkpoint system
+                const checkpointDistance = 200;
+                const currentCheckpoint = Math.floor(this.y / checkpointDistance);
+                
+                if (currentCheckpoint !== this.lastCheckpoint && currentCheckpoint >= 0) {
+                    if (!this.checkpoints.has(currentCheckpoint)) {
+                        this.checkpoints.add(currentCheckpoint);
+                        this.lapProgress = this.checkpoints.size / track.totalCheckpoints;
+                    }
+                    this.lastCheckpoint = currentCheckpoint;
+                }
+                
+                // Check for lap completion
+                if (this.y < -100 && this.checkpoints.size >= track.totalCheckpoints * 0.8) {
+                    this.completeLap();
+                }
+            }
+
+            completeLap() {
+                if (this.currentLap <= gameState.totalLaps) {
+                    const lapTime = Date.now() - gameState.startTime - (this.lapTimes.reduce((a, b) => a + b, 0));
+                    this.lapTimes.push(lapTime);
+                    
+                    if (this.isPlayer && lapTime < gameState.bestLapTime) {
+                        gameState.bestLapTime = lapTime;
+                    }
+                    
+                    this.currentLap++;
+                    this.checkpoints.clear();
+                    this.lapProgress = 0;
+                    
+                    if (this.currentLap > gameState.totalLaps && !this.finished) {
+                        this.finished = true;
+                        this.finishTime = Date.now() - gameState.startTime;
+                        
+                        if (this.isPlayer) {
+                            setTimeout(() => endRace(), 2000);
+                        }
+                    }
+                }
+            }
+
+            createNitroParticles() {
+                for (let i = 0; i < 3; i++) {
+                    particles.push(new Particle(
+                        this.x - Math.sin(this.angle) * 40 + (Math.random() - 0.5) * 20,
+                        this.y + Math.cos(this.angle) * 40 + (Math.random() - 0.5) * 20,
+                        '#ff6b6b',
+                        'nitro'
+                    ));
+                }
+            }
+
+            draw(ctx, camera) {
+                const screenX = this.x - camera.x;
+                const screenY = this.y - camera.y;
+                
+                // Draw trail
+                this.drawTrail(ctx, camera);
+                
+                ctx.save();
+                ctx.translate(screenX, screenY);
+                ctx.rotate(this.angle);
+                
+                // Car shadow (more realistic)
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.6)';
+                ctx.beginPath();
+                ctx.ellipse(2, 5, this.width/2 + 2, this.height/2 + 2, 0, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // Car body (main chassis) with rounded corners
+                const bodyGradient = ctx.createLinearGradient(-this.width/2, -this.height/2, this.width/2, this.height/2);
+                bodyGradient.addColorStop(0, this.lightenColor(this.color, 30));
+                bodyGradient.addColorStop(0.3, this.color);
+                bodyGradient.addColorStop(0.7, this.color);
+                bodyGradient.addColorStop(1, this.darkenColor(this.color, 30));
+                ctx.fillStyle = bodyGradient;
+                ctx.beginPath();
+                ctx.roundRect(-this.width/2, -this.height/2, this.width, this.height, 8);
+                ctx.fill();
+                
+                // Car body outline
+                ctx.strokeStyle = this.darkenColor(this.color, 40);
+                ctx.lineWidth = 2;
+                ctx.stroke();
+                
+                // Car roof with gradient
+                const roofGradient = ctx.createLinearGradient(-this.width/2, -this.height/2, this.width/2, 0);
+                roofGradient.addColorStop(0, this.darkenColor(this.color, 20));
+                roofGradient.addColorStop(1, this.darkenColor(this.color, 40));
+                ctx.fillStyle = roofGradient;
+                ctx.beginPath();
+                ctx.roundRect(-this.width/2 + 4, -this.height/2 + 8, this.width - 8, this.height - 25, 6);
+                ctx.fill();
+                
+                // Windshield (front) with reflection
+                const windshieldGradient = ctx.createLinearGradient(-this.width/2, -this.height/2, this.width/2, -this.height/2 + 15);
+                windshieldGradient.addColorStop(0, 'rgba(135, 206, 235, 0.9)');
+                windshieldGradient.addColorStop(0.5, 'rgba(200, 230, 255, 0.7)');
+                windshieldGradient.addColorStop(1, 'rgba(135, 206, 235, 0.8)');
+                ctx.fillStyle = windshieldGradient;
+                ctx.beginPath();
+                ctx.roundRect(-this.width/2 + 3, -this.height/2 + 2, this.width - 6, 15, 4);
+                ctx.fill();
+                
+                // Rear window
+                ctx.fillStyle = 'rgba(135, 206, 235, 0.7)';
+                ctx.beginPath();
+                ctx.roundRect(-this.width/2 + 3, this.height/2 - 16, this.width - 6, 14, 4);
+                ctx.fill();
+                
+                // Side windows with realistic shape
+                ctx.fillStyle = 'rgba(135, 206, 235, 0.8)';
+                ctx.beginPath();
+                ctx.roundRect(-this.width/2 + 2, -this.height/2 + 18, 8, 22, 3);
+                ctx.fill();
+                ctx.beginPath();
+                ctx.roundRect(this.width/2 - 10, -this.height/2 + 18, 8, 22, 3);
+                ctx.fill();
+                
+                // Enhanced headlights with glow
+                if (this.speed > 0.5) {
+                    ctx.shadowColor = '#ffffff';
+                    ctx.shadowBlur = 15;
+                }
+                ctx.fillStyle = '#ffffff';
+                ctx.beginPath();
+                ctx.ellipse(-this.width/2 + 6, -this.height/2 - 1, 5, 3, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.beginPath();
+                ctx.ellipse(this.width/2 - 6, -this.height/2 - 1, 5, 3, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.shadowBlur = 0;
+                
+                // Enhanced taillights
+                ctx.fillStyle = '#ff0000';
+                ctx.beginPath();
+                ctx.ellipse(-this.width/2 + 6, this.height/2 - 1, 4, 2, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.beginPath();
+                ctx.ellipse(this.width/2 - 6, this.height/2 - 1, 4, 2, 0, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // Realistic wheels with rotation
+                const wheelRotation = this.speed * 0.5;
+                this.drawWheel(ctx, -this.width/2 - 4, -this.height/2 + 14, wheelRotation);
+                this.drawWheel(ctx, this.width/2 + 4, -this.height/2 + 14, wheelRotation);
+                this.drawWheel(ctx, -this.width/2 - 4, this.height/2 - 14, wheelRotation);
+                this.drawWheel(ctx, this.width/2 + 4, this.height/2 - 14, wheelRotation);
+                
+                // Door handles and details
+                ctx.fillStyle = '#34495e';
+                ctx.beginPath();
+                ctx.roundRect(-this.width/2 - 1, -8, 3, 6, 2);
+                ctx.fill();
+                ctx.beginPath();
+                ctx.roundRect(this.width/2 - 2, -8, 3, 6, 2);
+                ctx.fill();
+                
+                // Racing stripes (for player car)
+                if (this.isPlayer) {
+                    const stripeGradient = ctx.createLinearGradient(-this.width/2, 0, this.width/2, 0);
+                    stripeGradient.addColorStop(0, 'rgba(255, 255, 255, 0.3)');
+                    stripeGradient.addColorStop(0.5, 'rgba(255, 255, 255, 0.9)');
+                    stripeGradient.addColorStop(1, 'rgba(255, 255, 255, 0.3)');
+                    ctx.fillStyle = stripeGradient;
+                    ctx.fillRect(-3, -this.height/2, 6, this.height);
+                    
+                    // Side racing stripes
+                    ctx.fillStyle = 'rgba(255, 255, 255, 0.5)';
+                    ctx.fillRect(-8, -this.height/2, 2, this.height);
+                    ctx.fillRect(6, -this.height/2, 2, this.height);
+                }
+                
+                // Enhanced nitro flames effect
+                if (this.nitroActive) {
+                    for (let i = 0; i < 5; i++) {
+                        const flameLength = 15 + Math.random() * 10;
+                        const flameWidth = 3 + Math.random() * 4;
+                        const offsetX = (Math.random() - 0.5) * this.width;
+                        
+                        ctx.fillStyle = i % 2 === 0 ? '#ff6b6b' : '#ffaa00';
+                        ctx.beginPath();
+                        ctx.ellipse(offsetX, this.height/2 + 5 + i * 3, flameWidth, flameLength, 0, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                }
+                
+                ctx.restore();
+                
+                // Driver indicator with realistic person silhouette
+                if (this.isPlayer) {
+                    ctx.fillStyle = '#2c3e50';
+                    ctx.font = '20px Arial';
+                    ctx.textAlign = 'center';
+                    ctx.fillText('👤', screenX, screenY - 8);
+                    
+                    // Steering wheel in driver's hands
+                    ctx.fillStyle = '#34495e';
+                    ctx.beginPath();
+                    ctx.arc(screenX, screenY - 5, 6, 0, Math.PI * 2);
+                    ctx.stroke();
+                }
+                
+                // Enhanced name tags with background
+                if (!this.isPlayer) {
+                    ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
+                    ctx.fillRect(screenX - 25, screenY - 50, 50, 15);
+                    ctx.fillStyle = 'white';
+                    ctx.font = '12px Orbitron';
+                    ctx.textAlign = 'center';
+                    ctx.fillText(this.name, screenX, screenY - 40);
+                } else {
+                    ctx.fillStyle = 'rgba(78, 205, 196, 0.8)';
+                    ctx.fillRect(screenX - 20, screenY - 55, 40, 18);
+                    ctx.fillStyle = '#ffffff';
+                    ctx.font = '14px Orbitron';
+                    ctx.fontWeight = 'bold';
+                    ctx.textAlign = 'center';
+                    ctx.fillText('YOU', screenX, screenY - 42);
+                }
+            }
+
+            drawWheel(ctx, x, y, rotation) {
+                ctx.save();
+                ctx.translate(x, y);
+                ctx.rotate(rotation);
+                
+                // Tire
+                ctx.fillStyle = '#2c3e50';
+                ctx.beginPath();
+                ctx.ellipse(0, 0, 8, 6, 0, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // Rim
+                ctx.fillStyle = '#95a5a6';
+                ctx.beginPath();
+                ctx.ellipse(0, 0, 5, 4, 0, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // Rim spokes
+                ctx.strokeStyle = '#7f8c8d';
+                ctx.lineWidth = 1;
+                for (let i = 0; i < 5; i++) {
+                    const angle = (i * Math.PI * 2) / 5;
+                    ctx.beginPath();
+                    ctx.moveTo(0, 0);
+                    ctx.lineTo(Math.cos(angle) * 4, Math.sin(angle) * 3);
+                    ctx.stroke();
+                }
+                
+                ctx.restore();
+            }
+
+            lightenColor(color, percent) {
+                const num = parseInt(color.replace("#",""), 16);
+                const amt = Math.round(2.55 * percent);
+                const R = (num >> 16) + amt;
+                const G = (num >> 8 & 0x00FF) + amt;
+                const B = (num & 0x0000FF) + amt;
+                return "#" + (0x1000000 + (R<255?R<1?0:R:255)*0x10000 + (G<255?G<1?0:G:255)*0x100 + (B<255?B<1?0:B:255)).toString(16).slice(1);
+            }
+
+            darkenColor(color, percent) {
+                const num = parseInt(color.replace("#",""), 16);
+                const amt = Math.round(2.55 * percent);
+                const R = (num >> 16) - amt;
+                const G = (num >> 8 & 0x00FF) - amt;
+                const B = (num & 0x0000FF) - amt;
+                return "#" + (0x1000000 + (R>255?255:R<0?0:R)*0x10000 + (G>255?255:G<0?0:G)*0x100 + (B>255?255:B<0?0:B)).toString(16).slice(1);
+            }
+
+            drawTrail(ctx, camera) {
+                if (this.trail.length < 2) return;
+                
+                ctx.save();
+                for (let i = 1; i < this.trail.length; i++) {
+                    const point = this.trail[i];
+                    const prevPoint = this.trail[i - 1];
+                    
+                    ctx.globalAlpha = point.alpha * 0.5;
+                    ctx.strokeStyle = this.nitroActive ? '#ff6b6b' : this.color;
+                    ctx.lineWidth = 3;
+                    ctx.lineCap = 'round';
+                    
+                    ctx.beginPath();
+                    ctx.moveTo(prevPoint.x - camera.x, prevPoint.y - camera.y);
+                    ctx.lineTo(point.x - camera.x, point.y - camera.y);
+                    ctx.stroke();
+                }
+                ctx.restore();
+            }
+        }
+
+        // Track Class
+        class Track {
+            constructor() {
+                this.width = 1200;
+                this.height = 3000;
+                this.trackWidth = 200;
+                this.totalCheckpoints = 15;
+                this.obstacles = [];
+                this.powerUps = [];
+                this.generateTrack();
+            }
+
+            generateTrack() {
+                // Generate obstacles
+                for (let i = 0; i < 20; i++) {
+                    this.obstacles.push({
+                        x: 400 + Math.random() * 400,
+                        y: -200 - Math.random() * 2500,
+                        width: 30 + Math.random() * 40,
+                        height: 30 + Math.random() * 40,
+                        type: Math.random() > 0.5 ? 'barrier' : 'cone'
+                    });
+                }
+                
+                // Generate power-ups
+                for (let i = 0; i < 10; i++) {
+                    this.powerUps.push({
+                        x: 450 + Math.random() * 300,
+                        y: -100 - Math.random() * 2400,
+                        type: Math.random() > 0.5 ? 'nitro' : 'speed',
+                        collected: false,
+                        respawnTime: 0
+                    });
+                }
+            }
+
+            getTrackCenter(y) {
+                // Create curved track
+                const curve = Math.sin(y * 0.003) * 100;
+                return 600 + curve;
+            }
+
+            draw(ctx, camera) {
+                const startY = Math.floor(camera.y / 100) * 100 - 200;
+                const endY = startY + 1200;
+                
+                // Draw track background
+                ctx.fillStyle = '#2c3e50';
+                ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+                
+                // Draw grass/environment
+                ctx.fillStyle = '#27ae60';
+                for (let y = startY; y < endY; y += 50) {
+                    const screenY = y - camera.y;
+                    if (screenY > -100 && screenY < ctx.canvas.height + 100) {
+                        ctx.fillRect(0, screenY, ctx.canvas.width, 50);
+                    }
+                }
+                
+                // Draw track surface
+                for (let y = startY; y < endY; y += 10) {
+                    const screenY = y - camera.y;
+                    if (screenY > -50 && screenY < ctx.canvas.height + 50) {
+                        const centerX = this.getTrackCenter(y) - camera.x;
+                        
+                        // Track surface
+                        ctx.fillStyle = '#34495e';
+                        ctx.fillRect(centerX - this.trackWidth/2, screenY, this.trackWidth, 10);
+                        
+                        // Track borders
+                        ctx.fillStyle = '#e74c3c';
+                        ctx.fillRect(centerX - this.trackWidth/2 - 5, screenY, 5, 10);
+                        ctx.fillRect(centerX + this.trackWidth/2, screenY, 5, 10);
+                        
+                        // Center line
+                        if (Math.floor(y / 40) % 2 === 0) {
+                            ctx.fillStyle = '#f39c12';
+                            ctx.fillRect(centerX - 2, screenY, 4, 10);
+                        }
+                    }
+                }
+                
+                // Draw start/finish line
+                const finishY = 0 - camera.y;
+                if (finishY > -50 && finishY < ctx.canvas.height + 50) {
+                    const centerX = this.getTrackCenter(0) - camera.x;
+                    
+                    // Checkered pattern
+                    for (let i = 0; i < this.trackWidth; i += 20) {
+                        for (let j = 0; j < 20; j += 10) {
+                            ctx.fillStyle = ((i + j) / 10) % 2 === 0 ? '#fff' : '#000';
+                            ctx.fillRect(centerX - this.trackWidth/2 + i, finishY + j, 10, 10);
+                        }
+                    }
+                }
+                
+                // Draw obstacles
+                this.obstacles.forEach(obstacle => {
+                    const screenX = obstacle.x - camera.x;
+                    const screenY = obstacle.y - camera.y;
+                    
+                    if (screenX > -100 && screenX < ctx.canvas.width + 100 && 
+                        screenY > -100 && screenY < ctx.canvas.height + 100) {
+                        
+                        if (obstacle.type === 'barrier') {
+                            ctx.fillStyle = '#e67e22';
+                            ctx.fillRect(screenX, screenY, obstacle.width, obstacle.height);
+                            ctx.fillStyle = '#d35400';
+                            ctx.fillRect(screenX + 2, screenY + 2, obstacle.width - 4, obstacle.height - 4);
+                        } else {
+                            // Traffic cone
+                            ctx.fillStyle = '#e67e22';
+                            ctx.beginPath();
+                            ctx.moveTo(screenX + obstacle.width/2, screenY);
+                            ctx.lineTo(screenX, screenY + obstacle.height);
+                            ctx.lineTo(screenX + obstacle.width, screenY + obstacle.height);
+                            ctx.closePath();
+                            ctx.fill();
+                            
+                            ctx.fillStyle = '#fff';
+                            ctx.fillRect(screenX + 5, screenY + obstacle.height - 10, obstacle.width - 10, 3);
+                        }
+                    }
+                });
+                
+                // Draw power-ups
+                this.powerUps.forEach(powerUp => {
+                    if (powerUp.collected && Date.now() - powerUp.respawnTime < 5000) return;
+                    
+                    const screenX = powerUp.x - camera.x;
+                    const screenY = powerUp.y - camera.y;
+                    
+                    if (screenX > -50 && screenX < ctx.canvas.width + 50 && 
+                        screenY > -50 && screenY < ctx.canvas.height + 50) {
+                        
+                        const pulse = Math.sin(Date.now() * 0.01) * 0.2 + 1;
+                        
+                        ctx.save();
+                        ctx.translate(screenX, screenY);
+                        ctx.scale(pulse, pulse);
+                        
+                        if (powerUp.type === 'nitro') {
+                            ctx.fillStyle = '#e74c3c';
+                            ctx.fillRect(-15, -15, 30, 30);
+                            ctx.fillStyle = '#fff';
+                            ctx.font = '20px Orbitron';
+                            ctx.textAlign = 'center';
+                            ctx.fillText('N', 0, 5);
+                        } else {
+                            ctx.fillStyle = '#3498db';
+                            ctx.fillRect(-15, -15, 30, 30);
+                            ctx.fillStyle = '#fff';
+                            ctx.font = '20px Orbitron';
+                            ctx.textAlign = 'center';
+                            ctx.fillText('S', 0, 5);
+                        }
+                        
+                        ctx.restore();
+                    }
+                });
+            }
+
+            checkCollisions(car) {
+                // Track boundary collisions
+                const trackCenter = this.getTrackCenter(car.y);
+                const leftBound = trackCenter - this.trackWidth/2;
+                const rightBound = trackCenter + this.trackWidth/2;
+                
+                if (car.x < leftBound || car.x > rightBound) {
+                    car.speed *= 0.5;
+                    car.x = Math.max(leftBound, Math.min(rightBound, car.x));
+                    
+                    if (car.isPlayer) {
+                        this.createCrashEffect(car.x, car.y);
+                    }
+                }
+                
+                // Obstacle collisions
+                this.obstacles.forEach(obstacle => {
+                    if (car.x < obstacle.x + obstacle.width &&
+                        car.x + car.width > obstacle.x &&
+                        car.y < obstacle.y + obstacle.height &&
+                        car.y + car.height > obstacle.y) {
+                        
+                        car.speed *= 0.3;
+                        car.x -= Math.sin(car.angle) * 10;
+                        car.y += Math.cos(car.angle) * 10;
+                        
+                        if (car.isPlayer) {
+                            this.createCrashEffect(car.x, car.y);
+                        }
+                    }
+                });
+                
+                // Power-up collection
+                this.powerUps.forEach(powerUp => {
+                    if (powerUp.collected && Date.now() - powerUp.respawnTime < 5000) return;
+                    
+                    const distance = Math.sqrt(
+                        Math.pow(car.x - powerUp.x, 2) + 
+                        Math.pow(car.y - powerUp.y, 2)
+                    );
+                    
+                    if (distance < 30) {
+                        powerUp.collected = true;
+                        powerUp.respawnTime = Date.now();
+                        
+                        if (powerUp.type === 'nitro') {
+                            car.nitro = Math.min(car.maxNitro, car.nitro + 30);
+                        } else {
+                            car.speed += 2;
+                        }
+                        
+                        if (car.isPlayer) {
+                            this.createPowerUpEffect(powerUp.x, powerUp.y, powerUp.type);
+                        }
+                    }
+                });
+            }
+
+            createCrashEffect(x, y) {
+                for (let i = 0; i < 10; i++) {
+                    particles.push(new Particle(x, y, '#ff6b6b', 'explosion'));
+                }
+            }
+
+            createPowerUpEffect(x, y, type) {
+                const color = type === 'nitro' ? '#e74c3c' : '#3498db';
+                for (let i = 0; i < 8; i++) {
+                    particles.push(new Particle(x, y, color, 'collect'));
+                }
+            }
+        }
+
+        // Particle System
+        class Particle {
+            constructor(x, y, color, type) {
+                this.x = x;
+                this.y = y;
+                this.vx = (Math.random() - 0.5) * 10;
+                this.vy = (Math.random() - 0.5) * 10;
+                this.color = color;
+                this.life = 1;
+                this.decay = type === 'explosion' ? 0.05 : 0.02;
+                this.size = type === 'nitro' ? 3 : 5;
+                this.type = type;
+            }
+
+            update() {
+                this.x += this.vx;
+                this.y += this.vy;
+                this.vy += 0.2; // gravity
+                this.life -= this.decay;
+                
+                if (this.type === 'nitro') {
+                    this.vy -= 0.5; // upward motion for nitro
+                }
+            }
+
+            draw(ctx, camera) {
+                if (this.life <= 0) return;
+                
+                const screenX = this.x - camera.x;
+                const screenY = this.y - camera.y;
+                
+                ctx.save();
+                ctx.globalAlpha = this.life;
+                ctx.fillStyle = this.color;
+                ctx.beginPath();
+                ctx.arc(screenX, screenY, this.size, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+        }
+
+        // Camera System
+        class Camera {
+            constructor() {
+                this.x = 0;
+                this.y = 0;
+                this.targetX = 0;
+                this.targetY = 0;
+                this.smoothing = 0.1;
+            }
+
+            follow(target, canvasWidth, canvasHeight) {
+                this.targetX = target.x - canvasWidth / 2;
+                this.targetY = target.y - canvasHeight / 2;
+                
+                this.x += (this.targetX - this.x) * this.smoothing;
+                this.y += (this.targetY - this.y) * this.smoothing;
+            }
+        }
+
+        // Game Variables
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const minimapCanvas = document.getElementById('minimap');
+        const minimapCtx = minimapCanvas.getContext('2d');
+
+        let gameState = new GameState();
+        let track = new Track();
+        let camera = new Camera();
+        let cars = [];
+        let particles = [];
+        let keys = {};
+        let mobileControls = {
+            up: false,
+            down: false,
+            left: false,
+            right: false,
+            boost: false
+        };
+
+        // Input Handling
+        document.addEventListener('keydown', (e) => {
+            keys[e.code] = true;
+            if (e.code === 'Space') e.preventDefault();
+        });
+
+        document.addEventListener('keyup', (e) => {
+            keys[e.code] = false;
+        });
+
+        // Mobile Controls
+        function mobileControl(direction, pressed) {
+            mobileControls[direction] = pressed;
+        }
+
+        // Game Functions
+        function startSinglePlayer() {
+            gameState.gameMode = 'single';
+            initializeRace();
+        }
+
+        function startMultiplayer() {
+            gameState.gameMode = 'multiplayer';
+            initializeRace();
+        }
+
+        function initializeRace() {
+            // Hide menu, show game
+            document.getElementById('menuScreen').classList.add('hidden');
+            document.getElementById('gameHUD').classList.remove('hidden');
+            
+            // Initialize speedometer
+            initializeSpeedometer();
+            
+            // Reset game state
+            gameState.isGameRunning = true;
+            gameState.raceStarted = true;
+            gameState.startTime = Date.now();
+            gameState.currentLap = 1;
+            gameState.bestLapTime = Infinity;
+            gameState.maxSpeed = 0;
+            
+            // Create cars
+            cars = [];
+            const playerCar = new Car(600, -50, '#4ecdc4', true, 'You');
+            cars.push(playerCar);
+            
+            // Add AI cars
+            const aiColors = ['#ff6b6b', '#f39c12', '#9b59b6', '#e67e22'];
+            const aiNames = ['Speed Demon', 'Turbo King', 'Road Warrior', 'Lightning'];
+            
+            for (let i = 0; i < 4; i++) {
+                const aiCar = new Car(
+                    580 + (i * 15), 
+                    -30 - (i * 20), 
+                    aiColors[i], 
+                    false, 
+                    aiNames[i]
+                );
+                cars.push(aiCar);
+            }
+            
+            // Reset particles
+            particles = [];
+            
+            // Start game loop
+            gameLoop();
+        }
+
+        function gameLoop() {
+            if (!gameState.isGameRunning) return;
+            
+            update();
+            render();
+            requestAnimationFrame(gameLoop);
+        }
+
+        function update() {
+            if (gameState.isPaused) return;
+            
+            // Update cars
+            cars.forEach(car => {
+                car.update(keys, track);
+                track.checkCollisions(car);
+            });
+            
+            // Update particles
+            particles = particles.filter(particle => {
+                particle.update();
+                return particle.life > 0;
+            });
+            
+            // Update camera to follow player
+            const playerCar = cars.find(car => car.isPlayer);
+            if (playerCar) {
+                camera.follow(playerCar, canvas.width, canvas.height);
+                updateHUD(playerCar);
+                updateLeaderboard();
+            }
+        }
+
+        function render() {
+            // Clear canvas
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // Draw track
+            track.draw(ctx, camera);
+            
+            // Draw particles
+            particles.forEach(particle => {
+                particle.draw(ctx, camera);
+            });
+            
+            // Draw cars (sort by y position for proper layering)
+            cars.sort((a, b) => a.y - b.y).forEach(car => {
+                car.draw(ctx, camera);
+            });
+            
+            // Draw minimap
+            drawMinimap();
+        }
+
+        function updateHUD(playerCar) {
+            // Update speed meter
+            const speedKmh = Math.abs(playerCar.speed) * 30;
+            const speedPercent = (speedKmh / (playerCar.maxSpeed * 30)) * 100;
+            document.getElementById('speedFill').style.width = speedPercent + '%';
+            document.getElementById('speedValue').textContent = Math.round(speedKmh) + ' km/h';
+            
+            // Update lap counter
+            document.getElementById('lapCounter').textContent = `Lap: ${playerCar.currentLap}/${gameState.totalLaps}`;
+            
+            // Update position
+            const position = getPlayerPosition();
+            const positionText = position === 1 ? '1st' : position === 2 ? '2nd' : position === 3 ? '3rd' : position + 'th';
+            document.getElementById('positionCounter').textContent = `Position: ${positionText}`;
+            
+            // Update dashboard controls
+            updateDashboard(playerCar);
+        }
+
+        function initializeSpeedometer() {
+            const speedNumbers = document.getElementById('speedNumbers');
+            speedNumbers.innerHTML = '';
+            
+            // Create speed markings (0-240 km/h)
+            for (let i = 0; i <= 240; i += 20) {
+                const angle = -135 + (i / 240) * 270; // -135° to +135°
+                const radian = (angle * Math.PI) / 180;
+                const x = 50 + Math.cos(radian) * 65;
+                const y = 50 + Math.sin(radian) * 65;
+                
+                const numberDiv = document.createElement('div');
+                numberDiv.className = 'speed-number';
+                numberDiv.style.left = x + 'px';
+                numberDiv.style.top = y + 'px';
+                numberDiv.textContent = i;
+                speedNumbers.appendChild(numberDiv);
+            }
+        }
+
+        function updateDashboard(playerCar) {
+            const steeringWheel = document.getElementById('steeringWheel');
+            const brakePedal = document.getElementById('brakePedal');
+            const acceleratorPedal = document.getElementById('acceleratorPedal');
+            const gearDisplay = document.getElementById('gearDisplay');
+            const gearStick = document.getElementById('gearStick');
+            const speedNeedle = document.getElementById('speedNeedle');
+            const speedDisplayText = document.getElementById('speedDisplayText');
+            
+            // Steering wheel rotation with smooth animation
+            let steeringAngle = 0;
+            if (keys.ArrowLeft || keys.KeyA || mobileControls.left) {
+                steeringAngle = -60;
+            } else if (keys.ArrowRight || keys.KeyD || mobileControls.right) {
+                steeringAngle = 60;
+            }
+            steeringWheel.style.transform = `rotate(${steeringAngle}deg)`;
+            
+            // Brake pedal with enhanced animation
+            if (keys.ArrowDown || keys.KeyS || mobileControls.down) {
+                brakePedal.classList.add('pressed');
+            } else {
+                brakePedal.classList.remove('pressed');
+            }
+            
+            // Accelerator pedal with enhanced animation
+            if (keys.ArrowUp || keys.KeyW || mobileControls.up) {
+                acceleratorPedal.classList.add('pressed');
+            } else {
+                acceleratorPedal.classList.remove('pressed');
+            }
+            
+            // Advanced gear system
+            const speedKmh = Math.abs(playerCar.speed) * 30;
+            let gear = 'P';
+            let gearPosition = 'translateX(0px) translateY(0px)';
+            
+            if (playerCar.speed < -0.5) {
+                gear = 'R';
+                gearPosition = 'translateX(-15px) translateY(-10px)';
+            } else if (speedKmh < 5) {
+                gear = 'P';
+                gearPosition = 'translateX(0px) translateY(-15px)';
+            } else if (speedKmh < 25) {
+                gear = '1';
+                gearPosition = 'translateX(-15px) translateY(0px)';
+            } else if (speedKmh < 50) {
+                gear = '2';
+                gearPosition = 'translateX(0px) translateY(0px)';
+            } else if (speedKmh < 80) {
+                gear = '3';
+                gearPosition = 'translateX(-15px) translateY(10px)';
+            } else if (speedKmh < 120) {
+                gear = '4';
+                gearPosition = 'translateX(0px) translateY(10px)';
+            } else {
+                gear = '5';
+                gearPosition = 'translateX(15px) translateY(10px)';
+            }
+            
+            if (playerCar.nitroActive) {
+                gear = 'N+';
+                gearPosition = 'translateX(15px) translateY(-10px)';
+                gearDisplay.style.color = '#ff6b6b';
+                gearDisplay.style.textShadow = '0 2px 8px rgba(255, 107, 107, 0.8)';
+            } else {
+                gearDisplay.style.color = '#4ecdc4';
+                gearDisplay.style.textShadow = '0 2px 8px rgba(78, 205, 196, 0.5)';
+            }
+            
+            gearStick.style.transform = gearPosition;
+            gearDisplay.textContent = gear;
+            
+            // Update speedometer needle and display
+            const maxSpeed = 240; // km/h
+            const clampedSpeed = Math.min(speedKmh, maxSpeed);
+            const needleAngle = -135 + (clampedSpeed / maxSpeed) * 270;
+            
+            if (speedNeedle) {
+                speedNeedle.style.transform = `translate(-50%, -100%) rotate(${needleAngle}deg)`;
+            }
+            
+            if (speedDisplayText) {
+                speedDisplayText.textContent = `${Math.round(speedKmh)} KM/H`;
+                
+                // Color coding for speed
+                if (speedKmh > 180) {
+                    speedDisplayText.style.color = '#ff6b6b';
+                } else if (speedKmh > 120) {
+                    speedDisplayText.style.color = '#f39c12';
+                } else {
+                    speedDisplayText.style.color = '#4ecdc4';
+                }
+            }
+        }
+
+        function getPlayerPosition() {
+            const playerCar = cars.find(car => car.isPlayer);
+            if (!playerCar) return 1;
+            
+            // Sort cars by race progress (lap + lap progress)
+            const sortedCars = [...cars].sort((a, b) => {
+                const aProgress = (a.currentLap - 1) + a.lapProgress;
+                const bProgress = (b.currentLap - 1) + b.lapProgress;
+                return bProgress - aProgress;
+            });
+            
+            return sortedCars.findIndex(car => car.isPlayer) + 1;
+        }
+
+        function updateLeaderboard() {
+            const leaderboardList = document.getElementById('leaderboardList');
+            const sortedCars = [...cars].sort((a, b) => {
+                const aProgress = (a.currentLap - 1) + a.lapProgress;
+                const bProgress = (b.currentLap - 1) + b.lapProgress;
+                return bProgress - aProgress;
+            });
+            
+            leaderboardList.innerHTML = '';
+            sortedCars.forEach((car, index) => {
+                const item = document.createElement('div');
+                item.className = 'leader-item' + (car.isPlayer ? ' current-player' : '');
+                
+                const position = index + 1;
+                const positionText = position === 1 ? '1st' : position === 2 ? '2nd' : position === 3 ? '3rd' : position + 'th';
+                
+                item.innerHTML = `
+                    <span>${car.name}</span>
+                    <span>${positionText}</span>
+                `;
+                leaderboardList.appendChild(item);
+            });
+        }
+
+        function drawMinimap() {
+            minimapCtx.clearRect(0, 0, minimapCanvas.width, minimapCanvas.height);
+            
+            // Draw track outline
+            minimapCtx.strokeStyle = '#4ecdc4';
+            minimapCtx.lineWidth = 2;
+            minimapCtx.strokeRect(50, 10, 100, 130);
+            
+            // Draw cars as dots
+            cars.forEach(car => {
+                const mapX = 50 + ((car.x - 400) / 400) * 100;
+                const mapY = 10 + ((car.y + 100) / 2600) * 130;
+                
+                minimapCtx.fillStyle = car.color;
+                minimapCtx.beginPath();
+                minimapCtx.arc(mapX, mapY, car.isPlayer ? 4 : 2, 0, Math.PI * 2);
+                minimapCtx.fill();
+            });
+        }
+
+        function endRace() {
+            gameState.raceFinished = true;
+            gameState.isGameRunning = false;
+            
+            const playerCar = cars.find(car => car.isPlayer);
+            const finalPosition = getPlayerPosition();
+            const totalTime = Date.now() - gameState.startTime;
+            
+            // Update final stats
+            document.getElementById('finalPosition').textContent = 
+                finalPosition === 1 ? '1st' : finalPosition === 2 ? '2nd' : finalPosition === 3 ? '3rd' : finalPosition + 'th';
+            document.getElementById('bestLapTime').textContent = formatTime(gameState.bestLapTime);
+            document.getElementById('totalRaceTime').textContent = formatTime(totalTime);
+            document.getElementById('maxSpeedReached').textContent = Math.round(gameState.maxSpeed) + ' km/h';
+            
+            // Show game over screen
+            document.getElementById('gameOverScreen').style.display = 'flex';
+        }
+
+        function formatTime(ms) {
+            const minutes = Math.floor(ms / 60000);
+            const seconds = Math.floor((ms % 60000) / 1000);
+            const centiseconds = Math.floor((ms % 1000) / 10);
+            return `${minutes}:${seconds.toString().padStart(2, '0')}.${centiseconds.toString().padStart(2, '0')}`;
+        }
+
+        function restartRace() {
+            document.getElementById('gameOverScreen').style.display = 'none';
+            initializeRace();
+        }
+
+        function backToMenu() {
+            document.getElementById('gameOverScreen').style.display = 'none';
+            document.getElementById('gameHUD').classList.add('hidden');
+            document.getElementById('menuScreen').classList.remove('hidden');
+            gameState = new GameState();
+        }
+
+        function showSettings() {
+            alert('Settings menu coming soon! 🎮\n\nFeatures to be added:\n- Sound effects toggle\n- Graphics quality\n- Control customization\n- Difficulty levels');
+        }
+
+        function showInstructions() {
+            alert('🏎️ HOW TO PLAY TURBO RACERS 🏁\n\n' +
+                  '🎮 CONTROLS:\n' +
+                  '↑ / W - Accelerate\n' +
+                  '↓ / S - Brake/Reverse\n' +
+                  '← → / A D - Steer\n' +
+                  'SPACE - Nitro Boost\n\n' +
+                  '🏆 OBJECTIVE:\n' +
+                  '• Complete 3 laps as fast as possible\n' +
+                  '• Avoid obstacles and track boundaries\n' +
+                  '• Collect power-ups for advantages\n' +
+                  '• Beat other racers to win!\n\n' +
+                  '💡 TIPS:\n' +
+                  '• Use nitro wisely - it regenerates slowly\n' +
+                  '• Take corners smoothly for better speed\n' +
+                  '• Collect nitro and speed power-ups\n' +
+                  '• Watch the minimap for track layout');
+        }
+
+        // Resize handling
+        function resizeCanvas() {
+            const container = document.querySelector('.game-container');
+            const containerWidth = container.clientWidth;
+            const containerHeight = container.clientHeight;
+            
+            const aspectRatio = 1200 / 800;
+            let newWidth = containerWidth;
+            let newHeight = containerWidth / aspectRatio;
+            
+            if (newHeight > containerHeight) {
+                newHeight = containerHeight;
+                newWidth = containerHeight * aspectRatio;
+            }
+            
+            canvas.style.width = newWidth + 'px';
+            canvas.style.height = newHeight + 'px';
+        }
+
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        // Prevent context menu on right click
+        canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+        
+        // Touch event prevention for mobile
+        document.addEventListener('touchstart', (e) => {
+            if (e.target.classList.contains('control-btn') || e.target.classList.contains('boost-btn')) {
+                e.preventDefault();
+            }
+        });
+
+        document.addEventListener('touchend', (e) => {
+            if (e.target.classList.contains('control-btn') || e.target.classList.contains('boost-btn')) {
+                e.preventDefault();
+            }
+        });
+
+        // Initialize
+        console.log('🏎️ Turbo Racers Game Loaded! 🏁');
+        console.log('Features: Multiplayer Racing, AI Opponents, Power-ups, Particle Effects, Mobile Support');
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'97e70e5565f9800d',t:'MTc1Nzc2MDMzNi4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
